@@ -63,3 +63,10 @@ mcp-server/app/.taste-skill/
 
 # Dependencies
 node_modules/
+
+# Unused Android build experiment
+/frontend/android/
+/frontend/capacitor.config.ts
+
+# Local project archive
+/ScamShield-Frontend.zip
