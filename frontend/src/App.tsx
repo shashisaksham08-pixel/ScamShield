@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 
-const API = "http://127.0.0.1:3001";
+const API = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3001").replace(/\/+$/, "");
 
 export default function App() {
   const [showEmergency, setShowEmergency] = useState(false);

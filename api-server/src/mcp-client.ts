@@ -30,6 +30,22 @@ export async function connectMCP() {
       ],
       cwd: mcpDirectory,
       stderr: "inherit",
+      env: Object.fromEntries(
+        Object.entries({
+          GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+          DATABASE_DIR: process.env.DATABASE_DIR,
+          TELEGRAM_ALERTS_ENABLED: process.env.CLOUD_MODE === "true"
+            ? "false"
+            : process.env.TELEGRAM_ALERTS_ENABLED,
+          TELEGRAM_BOT_TOKEN: process.env.CLOUD_MODE === "true"
+            ? undefined
+            : process.env.TELEGRAM_BOT_TOKEN,
+          TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
+        }).filter(
+          (entry): entry is [string, string] =>
+            typeof entry[1] === "string"
+        )
+      ),
     });
 
     connection = client.connect(transport).catch((error) => {

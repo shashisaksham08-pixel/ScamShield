@@ -1,15 +1,15 @@
-﻿import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const directory = fileURLToPath(
-  new URL("../../data/", import.meta.url)
-);
+const directory = process.env.DATABASE_DIR ||
+  fileURLToPath(new URL("../../data/", import.meta.url));
 
 mkdirSync(directory, { recursive: true });
 
 const db = new DatabaseSync(
-  fileURLToPath(new URL("../../data/complaints.db", import.meta.url))
+  path.join(directory, "complaints.db")
 );
 
 db.exec(`
