@@ -1,4 +1,6 @@
-﻿import { hybridAssessment } from "./engines/ai/hybrid-engine.js";
+import { createHash } from "node:crypto";
+import { saveComplaint, getComplaint } from "./database/complaints.js";
+import { hybridAssessment } from "./engines/ai/hybrid-engine.js";
 import { secureInput } from "./engines/security/security-engine.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
@@ -134,63 +136,168 @@ allowedForLLM: secured.allowedForLLM,
 server.registerTool(
   "check_url",
   {
-    title: "Check Suspicious URL",
-    description: "Checks URL structure for suspicious characteristics.",
+    title: "Advanced URL Threat Detection",
+    description: "Analyzes suspicious URLs, brand impersonation and phishing indicators.",
     inputSchema: {
-      url: z.string().min(1),
+      url: z.string().trim().min(1).max(2048),
     },
   },
   async ({ url }) => {
     const signals: string[] = [];
+    let score = 0;
+
+    function flag(signal: string, weight: number) {
+      if (!signals.includes(signal)) {
+        signals.push(signal);
+        score += weight;
+      }
+    }
+
+    const normalizedUrl = url
+      .replace(/\[\.\]|\(\.\)|\{\.\}/g, ".")
+      .replace(/^hxxps:/i, "https:")
+      .replace(/^hxxp:/i, "http:");
+
+    if (normalizedUrl !== url) {
+      flag("Defanged URL notation detected", 10);
+    }
+
+    let hostname = "";
+    let formatValid = false;
+    let credentialPath = false;
+    let impersonation = false;
 
     try {
-      const parsed = new URL(url);
+      const parsed = new URL(normalizedUrl);
+      hostname = parsed.hostname.toLowerCase();
 
-      if (!["http:", "https:"].includes(parsed.protocol)) {
-        signals.push("Unsupported URL protocol");
+      formatValid =
+        ["http:", "https:"].includes(parsed.protocol) &&
+        hostname.length > 0;
+
+      if (!formatValid) {
+        flag("Unsupported URL protocol", 35);
       }
 
-      if (parsed.protocol !== "https:") {
-        signals.push("Website does not use HTTPS");
+      if (parsed.protocol === "http:") {
+        flag("Unencrypted HTTP connection", 15);
       }
 
-      if (parsed.hostname.includes("xn--")) {
-        signals.push("Punycode domain detected");
+      if (hostname.includes("xn--")) {
+        flag("Punycode domain detected", 25);
       }
 
-      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname)) {
-        signals.push("IP address used instead of domain");
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) {
+        flag("Raw IP address used as hostname", 20);
       }
 
       if (parsed.username || parsed.password) {
-        signals.push("Credentials embedded in URL");
+        flag("Embedded URL credentials", 35);
+      }
+
+      credentialPath =
+        /login|verify|password|signin|kyc|account|credential/i
+          .test(parsed.pathname + parsed.search);
+
+      if (credentialPath) {
+        flag("Credential-related URL path", 15);
+      }
+
+      const brands = [
+        { name: "paypal", domains: ["paypal.com"] },
+        { name: "google", domains: ["google.com"] },
+        { name: "amazon", domains: ["amazon.com", "amazon.in"] },
+        { name: "microsoft", domains: ["microsoft.com", "live.com"] },
+        { name: "netflix", domains: ["netflix.com"] },
+        { name: "paytm", domains: ["paytm.com"] },
+        { name: "phonepe", domains: ["phonepe.com"] },
+      ];
+
+      const foldedHost = hostname
+        .replace(/0/g, "o")
+        .replace(/1/g, "l")
+        .replace(/3/g, "e")
+        .replace(/4/g, "a")
+        .replace(/5/g, "s")
+        .replace(/7/g, "t");
+
+      for (const brand of brands) {
+        const official = brand.domains.some(
+          domain => hostname === domain ||
+            hostname.endsWith("." + domain)
+        );
+
+        if (
+          !official &&
+          (hostname.includes(brand.name) ||
+           foldedHost.includes(brand.name))
+        ) {
+          impersonation = true;
+          flag(
+            "Possible brand impersonation: " + brand.name,
+            45
+          );
+        }
+      }
+
+      if (impersonation && credentialPath) {
+        flag("Correlated phishing indicators", 20);
       }
 
       if (
-        /bit\.ly|tinyurl\.com|t\.co|cutt\.ly/i.test(parsed.hostname)
+        /^(www\.)?(bit\.ly|tinyurl\.com|t\.co)$/
+          .test(hostname)
       ) {
-        signals.push("URL shortener detected");
+        flag("Shortened URL hides destination", 15);
       }
 
-      if (
-        /login|verify|account|bank|kyc|password|update/i.test(
-          parsed.hostname + parsed.pathname + parsed.search
-        )
-      ) {
-        signals.push("Sensitive account-related wording detected");
-      }
     } catch {
-      signals.push("Invalid URL format");
+      flag("Invalid URL format - verification required", 35);
     }
 
-    const assessment = assessRisk(signals, 20);
+    const ruleScore = Math.min(score, 100);
+
+    const ai = formatValid
+      ? await hybridAssessment(
+          `Assess possible phishing based on hostname: ${hostname}.
+           Structural indicators: ${signals.join(", ")}.
+           No live reputation verification performed.`,
+          ruleScore
+        )
+      : null;
+
+    const riskScore = Math.max(
+      ruleScore,
+      ai?.finalRiskScore ?? 0
+    );
+
+    const verdict =
+      riskScore >= 80 ? "Critical Risk" :
+      riskScore >= 60 ? "High Risk" :
+      riskScore >= 30 ? "Medium Risk" :
+      "Low Risk";
 
     return result({
       tool: "check_url",
       url,
-      ...assessment,
+      normalizedUrl,
+      hostname,
+      formatValid,
+      riskScore,
+      verdict,
+      signalsDetected: signals.length,
+      detectedIndicators: signals,
+      reasons: signals,
+      brandImpersonation: impersonation,
+      hybridAssessment: ai,
+      requiresManualReview:
+        !formatValid || ai?.requiresManualReview !== false,
+      recommendation:
+        riskScore >= 60
+          ? "Avoid entering credentials. Verify through the official website."
+          : "Verify the destination independently before proceeding.",
       disclaimer:
-        "Structural URL analysis only. No live domain reputation check is performed.",
+        "Heuristic and AI assessment only. No live domain reputation verification.",
     });
   }
 );
@@ -240,13 +347,45 @@ server.registerTool(
       signals.push("Unverified-looking identifier");
     }
 
-    const assessment = assessRisk(signals, 25);
+    const baseAssessment = assessRisk(signals, 25);
+
+    const keywordCount = suspiciousWords.filter(
+      word => lower.includes(word)
+    ).length;
+
+    const correlatedRisk =
+      keywordCount >= 2 &&
+      /unknown|temporary|unverified/i.test(upiId);
+
+    const riskScore = correlatedRisk
+      ? Math.max(baseAssessment.riskScore, 60)
+      : baseAssessment.riskScore;
+
+    const assessment = {
+      ...baseAssessment,
+      riskScore,
+      verdict: riskScore >= 80 ? "Critical Risk"
+        : riskScore >= 60 ? "High Risk"
+        : riskScore >= 30 ? "Medium Risk"
+        : "Low Risk",
+      correlationApplied: correlatedRisk
+    };
+
+    const upiHybrid = valid
+      ? await hybridAssessment(
+          `Assess potential financial scam or brand impersonation based only on this UPI identifier: ${upiId}. Account ownership is not verified.`,
+          assessment.riskScore
+        )
+      : null;
 
     return result({
       tool: "check_upi",
       upiId,
       formatValid: valid,
       ...assessment,
+      riskScore: upiHybrid?.finalRiskScore ?? assessment.riskScore,
+      verdict: upiHybrid?.verdict ?? assessment.verdict,
+      hybridAssessment: upiHybrid,
       disclaimer:
         "UPI format analysis does not verify the account holder or establish fraud.",
     });
@@ -260,10 +399,11 @@ server.registerTool(
     title: "Check Phone Number",
     description: "Checks Indian mobile number formatting and patterns.",
     inputSchema: {
-      phone: z.string().min(1),
+      phone: z.string().min(1).max(30),
+      context: z.string().max(5000).optional(),
     },
   },
-  async ({ phone }) => {
+  async ({ phone, context }) => {
     let normalized = phone.replace(/[\s-()]/g, "");
 
     if (normalized.startsWith("+91")) {
@@ -292,14 +432,24 @@ server.registerTool(
 
     const assessment = assessRisk(signals, 30);
 
+    const phoneHybrid = context?.trim()
+      ? await hybridAssessment(
+          context,
+          assessment.riskScore
+        )
+      : null;
+
     return result({
       tool: "check_phone",
       originalPhone: phone,
       normalizedPhone: normalized,
       formatValid: valid,
       ...assessment,
-      disclaimer:
-        "Number-pattern analysichecks.message = {s only. It does not identify the caller or verify reputation.",
+      riskScore: phoneHybrid?.finalRiskScore ?? assessment.riskScore,
+      verdict: phoneHybrid?.verdict ?? assessment.verdict,
+      hybridAssessment: phoneHybrid,
+      analysisMode: phoneHybrid ? phoneHybrid.analysisMode : "PATTERN_ONLY",
+      disclaimer: "Number-pattern and optional context analysis only. No caller identity or reputation verification.",
     });
   }
 );
@@ -581,14 +731,14 @@ Regards,
   }
 );
 
-// TOOL 8: Track Complaint
+// TOOL 8: Save or update complaint
 server.registerTool(
   "track_complaint",
   {
-    title: "Track Complaint",
-    description: "Summarizes complaint details supplied by the user.",
+    title: "Save or Update Complaint",
+    description: "Persists user-reported complaint details and status history.",
     inputSchema: {
-      acknowledgmentNumber: z.string().min(1),
+      acknowledgmentNumber: z.string().trim().min(1).max(100),
       complaintDate: z.string().min(1),
       amountLost: z.string().min(1),
       currentStatus: z.enum([
@@ -598,7 +748,7 @@ server.registerTool(
         "Resolved",
         "Rejected",
       ]),
-      notes: z.string().optional(),
+      notes: z.string().max(2000).optional(),
     },
   },
   async ({
@@ -608,50 +758,222 @@ server.registerTool(
     currentStatus,
     notes,
   }) => {
-    const nextAction =
-      currentStatus === "Submitted"
-        ? "Keep the acknowledgment number and check the official complaint portal."
-        : currentStatus === "Under Review"
-        ? "Monitor updates and preserve any additional evidence."
-        : currentStatus === "Investigation"
-        ? "Cooperate with the investigating authority and provide requested evidence through official channels."
-        : currentStatus === "Resolved"
-        ? "Review the resolution and retain the closure records."
-        : "Contact the appropriate official authority for clarification or appeal options.";
-
-    return result({
-      tool: "track_complaint",
+    const record = saveComplaint(
       acknowledgmentNumber,
       complaintDate,
       amountLost,
       currentStatus,
-      notes: notes ?? "No additional notes",
-      nextAction,
-      reminder:
-        "Keep your complaint reference and supporting evidence safe.",
-      limitation:
-        "Prototype tracker only. It does not connect to government systems or retrieve live complaint status.",
+      notes
+    );
+
+    return result({
+      tool: "track_complaint",
+      acknowledgmentNumber,
+      currentStatus,
+      saved: true,
+      ...record,
+      nextAction: "Check the official portal for updates and record any confirmed status changes.",
+      limitation: "Locally stored, user-reported status. Not live government tracking.",
     });
   }
 );
 
-// TOOL 9: Family Guard
+// Retrieve a saved complaint
+server.registerTool(
+  "get_complaint",
+  {
+    title: "Retrieve Saved Complaint",
+    description: "Retrieves a locally stored complaint and its status history.",
+    inputSchema: {
+      acknowledgmentNumber: z.string().trim().min(1).max(100),
+    },
+  },
+  async ({ acknowledgmentNumber }) => {
+    const record = getComplaint(acknowledgmentNumber);
+
+    return result({
+      tool: "get_complaint",
+      found: record.complaint !== null,
+      ...record,
+      limitation: "Local records only. Status is not independently verified.",
+    });
+  }
+);
+
+
+/* ==========================================
+   SAMARTHAN TELEGRAM NOTIFICATION SERVICE
+========================================== */
+
+const recentTelegramAlerts = new Map<string, number>();
+
+async function sendTelegramAlert(
+  riskScore: number,
+  verdict: string,
+  indicators: string[],
+  _senderLabel?: string,
+  messageForDeduplication?: string,
+  aiDetails?: {
+    ruleScore?: number | null;
+    geminiScore?: number | null;
+    jevScore?: number | null;
+    consensusStatus?: string;
+  }
+): Promise<{
+  status: string;
+  messageId?: number;
+  reason?: string;
+}> {
+
+  if (process.env.TELEGRAM_ALERTS_ENABLED !== "true") {
+    return { status: "disabled" };
+  }
+
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    return {
+      status: "not_configured",
+      reason: "Telegram configuration missing",
+    };
+  }
+
+  const alertKey = createHash("sha256")
+    .update(
+      `${verdict}:${messageForDeduplication?.trim().toLowerCase() ?? indicators.join(",")}`
+    )
+    .digest("hex");
+
+  const now = Date.now();
+  const duplicateWindow = 10 * 60 * 1000;
+
+  // Remove expired duplicate records
+  for (const [key, timestamp] of recentTelegramAlerts) {
+    if (now - timestamp > duplicateWindow) {
+      recentTelegramAlerts.delete(key);
+    }
+  }
+
+  if (recentTelegramAlerts.has(alertKey)) {
+    return { status: "duplicate_suppressed" };
+  }
+
+  // Limit memory usage
+  if (recentTelegramAlerts.size >= 500) {
+    const oldestKey = recentTelegramAlerts.keys().next().value;
+    if (oldestKey) recentTelegramAlerts.delete(oldestKey);
+  }
+
+  recentTelegramAlerts.set(alertKey, now);
+
+  const alertMessage = [
+    "ðŸ›¡ï¸ SAMARTHAN FAMILY GUARD",
+    "",
+    "ðŸš¨ Suspicious activity detected",
+    "",
+    `Risk level: ${verdict}`,
+    `Risk score: ${riskScore}/100`,
+    "",
+    "ðŸ§  HYBRID THREAT INTELLIGENCE",
+    "",
+    `Rule Engine: ${aiDetails?.ruleScore ?? "N/A"}/100`,
+    `Gemini AI: ${aiDetails?.geminiScore ?? "N/A"}/100`,
+    `Simple Jev: ${aiDetails?.jevScore ?? "N/A"}/100`,
+    `Consensus: ${aiDetails?.consensusStatus ?? "Unavailable"}`,
+    "",
+    "RULE-BASED INDICATORS:",
+    indicators.length
+      ? indicators.join(", ")
+      : "No configured keyword matches",
+    "",
+    "AI ASSESSMENT:",
+    aiDetails?.consensusStatus === "AGREEMENT"
+      ? "Both AI engines produced sufficiently similar risk scores."
+      : "Independent manual verification recommended.",
+    "",
+    "RECOMMENDED ACTIONS:",
+    "â€¢ Do not click suspicious links.",
+    "â€¢ Never share OTP, UPI PIN or passwords.",
+    "â€¢ Do not transfer money without verification.",
+    "â€¢ Verify the sender independently.",
+    "",
+    "This is an automated risk assessment, not proof of fraud.",
+  ].join("\n");
+
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: alertMessage,
+        }),
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    const data = await response.json() as {
+      ok?: boolean;
+      result?: { message_id?: number };
+      description?: string;
+    };
+
+    if (!response.ok || !data.ok) {
+      recentTelegramAlerts.delete(alertKey);
+
+      return {
+        status: "failed",
+        reason: data.description || "Telegram delivery failed",
+      };
+    }
+
+ return {
+  status: "sent",
+  ...(typeof data.result?.message_id === "number"
+    ? { messageId: data.result.message_id }
+    : {}),
+};
+  } catch {
+    recentTelegramAlerts.delete(alertKey);
+
+    return {
+      status: "failed",
+      reason: "Telegram request failed or timed out",
+    };
+  }
+}
+
+
+/* ==========================================
+   TOOL 9: SAMARTHAN FAMILY GUARD
+========================================== */
+
 server.registerTool(
   "family_guard_review",
   {
-    title: "Family Guard Message Review",
-    description: "Reviews a forwarded message and creates a notification draft.",
+    title: "Samarthan Family Guard",
+    description:
+      "Reviews forwarded messages and sends eligible high-risk Telegram alerts.",
+
     inputSchema: {
-      forwardedMessage: z.string().min(1),
-      senderLabel: z.string().optional(),
-      trustedContactName: z.string().optional(),
+      forwardedMessage: z.string().min(1).max(10000),
+      senderLabel: z.string().max(100).optional(),
+      trustedContactName: z.string().max(100).optional(),
     },
   },
+
   async ({
     forwardedMessage,
     senderLabel,
     trustedContactName,
   }) => {
+
+    // STEP 1: Security validation
     const secured = secureInput(forwardedMessage);
 
     if (!secured.success) {
@@ -659,59 +981,110 @@ server.registerTool(
         tool: "family_guard_review",
         error: secured.error,
         allowedForLLM: false,
+        notificationStatus: "not_sent",
       });
     }
 
-    const detected = detectMessageSignals(secured.sanitizedText);
+    // STEP 2: Detect suspicious indicators
+    const detected = detectMessageSignals(
+      secured.sanitizedText
+    );
 
+    // STEP 3: Rule-based assessment
     const ruleAssessment = assessRisk(detected, 15);
 
+    // STEP 4: Hybrid AI assessment
     const familyHybrid = await hybridAssessment(
-      forwardedMessage,
+      secured.sanitizedText,
       ruleAssessment.riskScore
     );
 
+    // STEP 5: Final risk assessment
     const assessment = {
       ...ruleAssessment,
       riskScore: familyHybrid.finalRiskScore,
       verdict: familyHybrid.verdict,
     };
 
+    // STEP 6: Notification draft
     const notificationDraft = `
-ScamShield Family Guard Alert
+SAMARTHAN FAMILY GUARD ALERT
 
 Message sender: ${senderLabel ?? "Not specified"}
+
 Risk verdict: ${assessment.verdict}
+
 Risk score: ${assessment.riskScore}/100
 
 Detected indicators:
-${detected.length ? detected.join(", ") : "No configured indicators detected"}
+${detected.length
+  ? detected.join(", ")
+  : "No configured indicators detected"}
 
 Please independently verify this message before clicking links, sharing information or making payments.
 `;
 
+    // STEP 7: Determine notification eligibility
+    const alertEligible = assessment.riskScore >= 60;
+
+    let telegramNotification: {
+      status: string;
+      messageId?: number;
+      reason?: string;
+    } = {
+      status: "not_eligible",
+    };
+
+    // STEP 8: Send Telegram alert
+    if (alertEligible) {
+      telegramNotification = await sendTelegramAlert(
+        assessment.riskScore,
+        assessment.verdict,
+        detected,
+        senderLabel,
+        secured.sanitizedText,
+        familyHybrid
+      );
+    }
+
+    // STEP 9: Return complete assessment
     return result({
       tool: "family_guard_review",
-      trustedContact: trustedContactName ?? "Not specified",
+      product: "Samarthan",
+
+      trustedContact:
+        trustedContactName ?? "Not specified",
+
       ...assessment,
+
       security: secured.security,
       allowedForLLM: secured.allowedForLLM,
+
       hybridAssessment: familyHybrid,
+
+      alertEligible,
+
       notificationDraft: notificationDraft.trim(),
-      notificationStatus: "Draft generated - not sent",
+
+      notificationStatus: telegramNotification.status,
+
+      telegramNotification,
+
       disclaimer:
-        "Hybrid risk assessment with rule-based fallback. It does not independently verify fraud.",
+        "Hybrid risk assessment with rule-based fallback. Risk scores are heuristic and do not independently prove fraud.",
     });
   }
 );
+
+// END OF SAMARTHAN FAMILY GUARD
 
 // TOOL 10: Security Audit
 server.registerTool(
   "scamshield_security_audit",
   {
-    title: "ScamShield Security Audit",
+    title: "Samarthan Security Audit",
     description:
-      "Checks available ScamShield tools and summarizes prototype safety capabilities.",
+      "Reports implemented security capabilities and known limitations.",
     inputSchema: {},
   },
   async () => {
@@ -724,63 +1097,142 @@ server.registerTool(
       "golden_hour_help",
       "generate_bank_complaint",
       "track_complaint",
+      "get_complaint",
       "family_guard_review",
       "scamshield_security_audit",
+      "open_upi_payment_demo",
     ];
 
     const capabilities = [
-      "Hybrid AI and rule-based suspicious message analysis",
-      "URL structural risk checking",
-      "UPI ID pattern checking",
-      "Indian phone number pattern checking",
+      "Three-engine threat intelligence",
+      "Gemini and Simple Jev dual-AI assessment",
+      "AI consensus and rule-based fallback",
+      "Advanced URL normalization",
+      "Brand impersonation and typosquatting detection",
+      "Hybrid UPI identifier analysis",
+      "Context-aware phone risk analysis",
+      "QR-based UPI risk assessment",
       "Combined before-you-pay assessment",
-      "Emergency fraud response guidance",
+      "Simulated payment restriction",
+      "Golden Hour emergency assistance",
       "Bank complaint draft generation",
-      "Complaint tracking prototype",
+      "SQLite complaint persistence",
+      "Complaint retrieval by acknowledgment number",
+      "Timestamped complaint status history",
+      "Consecutive duplicate history prevention",
       "Family Guard message review",
-      "Security capability audit",
+      "Automatic Telegram alerts for configured recipient",
+      "Telegram risk threshold and duplicate suppression",
+      "Three-engine assessment in Telegram alerts",
+      "Manual WhatsApp and SMS alert sharing",
+      "Installable mobile Progressive Web App",
+      "Mobile threat intelligence dashboard",
+      "Visual simulated payment lockdown",
+      "Native MCP payment demonstration",
     ];
 
     const safetyChecks = [
-      "No OTP, UPI PIN, CVV or password requested",
-      "Zod-based message input validation",
-      "Sensitive data redaction for protected message inputs",
+      "Zod-based input validation",
+      "Sensitive data redaction for protected inputs",
       "Heuristic prompt injection detection",
-      "Automatic rule-based fallback when AI is unavailable",
-      "AI-generated risk assessment cannot reduce the rule-based risk score",
-      "Security metadata included in protected message assessments",
-      "Security-based LLM eligibility and restricted-input fallback",
-      "Complaint generation produces drafts only",
-      "Family Guard notifications are drafts only",
+      "Security-based LLM eligibility checks",
+      "Rule-based fallback during AI disagreement",
+      "AI disagreement threshold of 15 points",
+      "AI assessment cannot reduce the rule-based risk score",
+      "Independent verification recommended",
+      "Complaint drafts are not automatically submitted",
+      "Telegram alerts require explicit server configuration",
+      "Telegram alerts use a minimum risk threshold of 60",
+      "Telegram duplicate suppression within 10 minutes",
+      "WhatsApp and SMS alerts require manual sharing",
       "No automatic payments or money transfers",
-      "Users are advised to verify information independently",
-      "Risk assessments include preliminary-analysis disclaimers",
+      "No OTP, UPI PIN, CVV or password requested",
     ];
 
     const limitations = [
-      "Hybrid AI analysis depends on Gemini API availability; rule-based fallback remains operational",
-      "No live bank account verification",
-      "No live UPI account-holder verification",
-      "No live phone number reputation database",
-      "No automatic government complaint status retrieval",
-      "No production fraud intelligence database connected yet",
-      "This audit is not a penetration test or security certification",
+      "WhatsApp and SMS delivery remain manual",
+      "Telegram uses a fixed configured recipient",
+      "Multi-user trusted-contact registration not implemented",
+      "Telegram deduplication resets after server restart",
+      "Public AI demo endpoints should receive synthetic data only",
+      "Independent cloud deployment not yet completed",
+      "Production authentication not implemented",
+      "Local SQLite records are not encrypted",
+      "Complaint status is user-reported",
+      "No live government complaint tracking",
+      "No live bank or UPI ownership verification",
+      "No live URL or phone reputation database",
+      "Brand impersonation rules cover selected brands",
+      "AI providers may be unavailable or inaccurate",
+      "Risk scores are heuristic, not calibrated probabilities",
+      "Payment restriction applies only to the simulated interface",
+      "No independent penetration testing or security certification",
     ];
 
     return result({
-      product: "ScamShield",
+      product: "Samarthan",
       feature: "Security Audit",
-      version: "1.0.0",
-      auditStatus: "Prototype capability check completed",
+      version: "3.1.0",
+      auditStatus: "Prototype capability report",
+      auditType: "SELF_REPORTED_CAPABILITIES",
+      timestamp: new Date().toISOString(),
       totalTools: availableTools.length,
       availableTools,
+      testing: {
+        registeredTools: 12,
+        verifiedToolInvocations: 12,
+        functionalInvocationFailures: 0,
+        securityRegressionChecksPassed: 5,
+        verificationType: "Development prototype testing",
+        pendingVerification: [
+          "Compact warning button behavior",
+          "Audible warning and vibration on mobile",
+          "Android share-target registration",
+          "Share receiver end-to-end testing",
+          "Payment restriction bypass regression",
+          "Complete mobile end-to-end testing",
+          "Native MCP interactive rendering",
+          "Telegram duplicate suppression regression",
+          "Database restart persistence regression",
+          "AI provider outage regression",
+          "Independent security testing",
+        ],
+      },
       capabilities,
+      frontendProtection: {
+        criticalThreatInterceptor: "Implemented; popup triggering verified",
+        compactWarning: "Implemented",
+        userDecision: "Stop or dismiss warning",
+        paymentOverride: false,
+        audibleWarning: "Implemented; device testing pending",
+        vibration: "Supported on compatible devices",
+        centralizedThreatDashboard: true,
+        pwaShareReceiver: "Implemented; verification pending",
+        androidShareRegistration: "Pending",
+        externalAppInterception: false,
+      },
+      verificationNotice:
+        "Testing results are recorded development snapshots, not live security certification.",
       safetyChecks,
       limitations,
+      architecture: {
+        protocol: "Model Context Protocol",
+        backend: "Node.js and TypeScript",
+        api: "Express REST bridge",
+        frontend: "React Progressive Web App",
+        notifications: "Telegram Bot API",
+        manualSharing: ["WhatsApp", "SMS"],
+        database: "SQLite",
+        intelligence: [
+          "Rule Engine",
+          "Gemini AI",
+          "Simple Jev",
+        ],
+      },
       recommendation:
-        "Continue development with secure database persistence, authentication, logging, automated tests and verified threat intelligence integrations.",
+        "Complete production authentication, per-user alert permissions, secure storage, cloud deployment and independent security testing.",
       disclaimer:
-        "This prototype capability audit does not certify application security or guarantee fraud detection accuracy.",
+        "This capability report is not an independent security audit and does not guarantee fraud detection accuracy.",
     });
   }
 );
@@ -801,6 +1253,14 @@ main().catch((error: unknown) => {
 
 
 //npm.cmd exec tsc -- --noEmit
+
+
+
+
+
+
+
+
 
 
 

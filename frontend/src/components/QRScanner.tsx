@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { X, Camera, Upload, ShieldCheck } from "lucide-react";
 import { callMCPTool } from "../services/api";
@@ -19,7 +19,9 @@ export default function QRScanner({ onClose }: Props) {
     const instance = new Html5Qrcode("qr-reader");
     scanner.current = instance;
 
-    return () => {
+    
+
+  return () => {
       async function cleanup() {
         try {
           if (instance.isScanning) await instance.stop();
@@ -58,7 +60,7 @@ export default function QRScanner({ onClose }: Props) {
 
       setUpiId(id);
 
-      const output = await callMCPTool("before_you_pay", {
+      const output = await callMCPTool("check_upi", {
         upiId: id
       });
 
@@ -106,6 +108,19 @@ export default function QRScanner({ onClose }: Props) {
       setError("Unable to read QR code from this image.");
     }
   }
+
+  const ai = result?.hybridAssessment;
+  const score = result?.riskScore;
+
+  const blocked =
+    result?.formatValid !== true ||
+    typeof score !== "number" ||
+    !Number.isFinite(score) ||
+    score < 0 ||
+    score > 100 ||
+    score >= 30 ||
+    ai?.consensusStatus !== "AGREEMENT" ||
+    ai?.requiresManualReview !== false;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80
@@ -169,24 +184,75 @@ export default function QRScanner({ onClose }: Props) {
 
         {result && (
           <div className={`rounded-xl p-4 mt-4 border ${
-            result.overallRiskScore >= 30
+            blocked
               ? "border-red-500/30 bg-red-500/10"
               : "border-emerald-500/30 bg-emerald-500/10"
           }`}>
             <ShieldCheck size={24} />
 
             <p className="text-3xl font-bold mt-2">
-              {result.overallRiskScore ?? "N/A"}/100
+              {result.riskScore ?? "N/A"}/100
             </p>
 
             <p className="font-semibold">
-              {result.overallVerdict}
+              {result.verdict}
             </p>
 
             <p className="text-sm text-slate-400 mt-2">
-              {result.overallRiskScore >= 30
-                ? "Elevated risk. Do not proceed without verification."
+              {blocked
+                ? "PAYMENT RESTRICTED - Risk elevated or verification incomplete."
                 : "Verify the recipient independently before paying."}
+            </p>
+          </div>
+        )}
+
+        {result && (
+          <div className="bg-black/30 rounded-xl p-4 mt-4">
+            <p className="text-xs font-bold text-emerald-400">
+              QR THREAT INTELLIGENCE
+            </p>
+
+            {[
+              {name: "Rule Engine", score: ai?.ruleScore, color: "#94a3b8"},
+              {name: "Gemini AI", score: ai?.geminiScore, color: "#60a5fa"},
+              {name: "Simple Jev", score: ai?.jevScore, color: "#a78bfa"}
+            ].map(engine => (
+              <div key={engine.name} className="mt-4">
+                <div className="flex justify-between text-xs mb-2">
+                  <span>{engine.name}</span>
+                  <span>
+                    {typeof engine.score === "number"
+                      ? `${engine.score}/100`
+                      : "Unavailable"}
+                  </span>
+                </div>
+                <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full"
+                    style={{
+                      backgroundColor: engine.color,
+                      width: `${typeof engine.score === "number"
+                        ? Math.max(0, Math.min(100, engine.score))
+                        : 0}%`
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <p className="font-bold text-sm mt-4 text-amber-400">
+              {ai?.consensusStatus === "AGREEMENT"
+                ? "AI Consensus Achieved"
+                : "Manual Verification Required"}
+            </p>
+
+            <p className="text-xs text-slate-400 mt-2">
+              Model disagreement: {ai?.modelDisagreement ?? "N/A"}
+            </p>
+
+            <p className="text-sm mt-3">{ai?.scamType}</p>
+            <p className="text-sm mt-2">{ai?.explanation}</p>
+            <p className="text-xs text-slate-400 mt-3">
+              {ai?.recommendation}
             </p>
           </div>
         )}
@@ -198,3 +264,4 @@ export default function QRScanner({ onClose }: Props) {
     </div>
   );
 }
+

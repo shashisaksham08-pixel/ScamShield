@@ -1,4 +1,4 @@
-
+﻿
 const API = "http://127.0.0.1:3001";
 
 export async function callMCPTool(
@@ -29,6 +29,12 @@ export async function callMCPTool(
   if (output.error) {
     throw new Error(output.error);
   }
+
+    window.dispatchEvent(
+    new CustomEvent("samarthan:assessment", {
+      detail: { name, output }
+    })
+  );
 
   return output;
 }

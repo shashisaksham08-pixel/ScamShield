@@ -38,3 +38,28 @@ something.docx
 # UPI payment demo view
 mcp-server/app/dist/
 mcp-server/app/.taste-skill/
+
+# Local development backups
+*.pre-*
+*.backup
+*.bak
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+/mcp-server/data/
+
+# Experimental WhatsApp integration
+/mcp-server/whatsapp-test.ts
+/mcp-server/whatsapp-templates.ts
+
+# Dependencies
+node_modules/

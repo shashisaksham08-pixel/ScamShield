@@ -1,432 +1,669 @@
 <div align="center">
 
-# 🛡️ ScamShield
+<img src="./frontend/public/icon-192.png" width="110" alt="Samarthan Logo"/>
 
-### Think Before You Pay. Act Before It's Too Late!
+# SAMARTHAN
 
-An MCP-powered toolkit that helps AI assistants detect scams, explain risks and guide victims through the first critical hour after fraud.
+### Your Digital Guardian
+
+**Think Before You Pay. Act Before It's Too Late.**
+
+An MCP-powered, hybrid AI platform for intelligent financial fraud prevention, real-time threat warnings and post-fraud recovery.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-8B5CF6?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Working_MVP-success?style=for-the-badge)
 
-**wHACKiest 2026 • Track 1: Make MCP Matter**
+![Gemini](https://img.shields.io/badge/Gemini-AI-4285F4?style=for-the-badge&logo=google)
+![Simple Jev](https://img.shields.io/badge/Simple_Jev-Classifier-FF6B35?style=for-the-badge)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite)
+![Telegram](https://img.shields.io/badge/Telegram-Alerts-26A5E4?style=for-the-badge&logo=telegram)
+![PWA](https://img.shields.io/badge/PWA-Mobile_Ready-5A0FC8?style=for-the-badge)
 
-[Problem](#-the-problem) • [Demo](#-demo) • [Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [Roadmap](#-roadmap)
+**wHACKiest 2026 | Track 1: Make MCP Matter**
+
+[Problem](#the-problem) |
+[Solution](#our-solution) |
+[Features](#core-features) |
+[Architecture](#system-architecture) |
+[MCP Tools](#mcp-tool-registry) |
+[Demo](#demo) |
+[Quick Start](#quick-start)
+
+---
+
+| MCP Tools | Detection Engines | Tool Invocations Verified | Security Checks Passed |
+|:---:|:---:|:---:|:---:|
+| **12** | **3** | **12/12** | **5/5** |
+
+*Development prototype testing results, not production security certification.*
 
 </div>
 
 ---
 
-## 💡 The Problem
+## The Problem
 
-Imagine receiving a message saying your bank account will be blocked unless you complete your KYC immediately.
+Imagine receiving a message claiming that your bank account will be blocked unless you complete your KYC immediately.
 
-Would you know whether it is genuine? And if you had already transferred money to a scammer, would you know what to do next?
+Would you recognize the scam?
 
-Recognizing a scam and knowing how to respond are two different challenges. We wanted to bring both into one tool and explain **why** something is risky.
+Would your parents?
 
-ScamShield focuses on three things:
+And if you had already transferred money, would you know what to do during the next critical hour?
 
-- **Prevent:** Identify suspicious activity before making a payment.
-- **Respond:** Guide victims through the immediate steps after financial fraud.
-- **Protect:** Help users warn their family members.
+Financial scams exploit urgency, fear, impersonation and a lack of accessible security guidance.
 
-### Who is it for?
+Most users need more than a warning. They need to understand:
 
-- First-time UPI and digital payment users.
-- Elderly people and their families.
-- Anyone receiving suspicious KYC, digital arrest, refund or payment messages.
+- Why an activity is suspicious.
+- Whether they should proceed with a payment.
+- How to protect their family.
+- What to do immediately after losing money.
 
----
+Samarthan brings these capabilities into one intelligent platform.
 
+## Our Solution
 
-## 🎬 Demo
+Samarthan, powered by the ScamShield MCP server, combines deterministic fraud detection with contextual AI analysis.
 
-[![Watch Demo](https://img.shields.io/badge/Watch-Project_Demo-red?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/QYnCnlIhPIM)
+Instead of relying entirely on a single AI model, it uses three complementary detection engines and evaluates agreement between the AI providers.
 
----
+### Prevent. Protect. Respond.
 
-## 🚀 Minimum Viable Product (MVP)
-
-The current MVP includes:
-
-- MCP Server
-- Fraud Detection Engine
-- Risk Scoring System
-- Scam Signal Registry
-- Golden-Hour Emergency Assistance
-- Fraud Detection Test Cases
-
-[![MVP Source Code](https://img.shields.io/badge/View-MVP_Source_Code-blue?style=for-the-badge&logo=github)](./mcp-server)
-
-**Status:** Initial MVP — Under Active Development.
-
-
-
-Our working prototype currently runs through MCP Inspector.
-
-| Scenario | Tool | Result |
+| Prevent | Protect | Respond |
 |---|---|---|
-| Digital arrest scam | `analyze_message` | 🟠 High Risk — 77/100 |
-| Suspicious payment request | `before_you_pay` | 🟡 Medium Risk — 34/100 |
-| ₹5,000 UPI fraud | `golden_hour_help` | Emergency response checklist |
+| Message analysis | Critical scam warnings | Golden Hour assistance |
+| UPI verification checks | Family Guard | Bank complaint drafts |
+| URL forensics | Telegram notifications | Complaint tracking |
+| Phone intelligence | Payment restrictions | Incident history |
+| QR inspection | Sound and vibration | Emergency resources |
 
-### ScamShield in Action
+## Demo
 
-**Suspicious message:**
+[![Watch Demo](https://img.shields.io/badge/Watch-Original_Project_Demo-red?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/QYnCnlIhPIM)
 
-> Your bank account will be blocked. Urgent KYC verification required. Share your OTP immediately or face digital arrest.
+[![Source Code](https://img.shields.io/badge/Explore-MCP_Server-blue?style=for-the-badge&logo=github)](./mcp-server)
 
-**Actual MVP result:**
+[![Frontend](https://img.shields.io/badge/Explore-Mobile_Interface-16A34A?style=for-the-badge&logo=react)](./frontend)
 
-| Parameter | Result |
-|---|---|
-| Risk score | 77/100 |
-| Verdict | High Risk |
-| Indicators detected | 4 |
-| Reasons | Urgency, OTP, KYC, digital arrest |
+The original submission video demonstrates an earlier prototype. The current repository includes the expanded mobile interface and hybrid intelligence system.
 
-**Recommended action:** Avoid suspicious links and payments. Verify the request independently through official channels.
+---
 
-### Golden Hour Mode
+## Core Features
 
-**Input:** ₹5,000 lost through UPI.
+### 01. Hybrid Threat Intelligence
 
-**Response summary:**
+Three complementary detection engines:
 
-1. Contact your bank immediately.
-2. Call the National Cybercrime Helpline — **1930**.
-3. Report the incident at cybercrime.gov.in.
+- **Rule Engine:** Weighted fraud indicators, suspicious patterns and deterministic checks.
+- **Gemini:** Contextual scam analysis, social engineering detection and explanations.
+- **Simple Jev:** Independent classification of scam category and severity.
+
+The engines contribute to a structured risk assessment rather than an unverified binary scam verdict.
+
+### 02. Critical Threat Interceptor
+
+When a critical assessment is detected, Samarthan interrupts the application with a compact warning:
+
+> Likely Scam Detected!
+>
+> This activity is highly likely to be a scam.
+> Do you still want to continue?
+
+Users can choose:
+
+- No, stay safe.
+- Yes, continue.
+
+The interceptor supports audible warning tones and vibration on compatible devices.
+
+Dismissing the warning does not override existing simulated payment restrictions.
+
+### 03. Secure Pay
+
+A simulated payment environment that evaluates suspicious payment requests before confirmation.
+
+- UPI identifier analysis.
+- Contextual message analysis.
+- Risk-based restrictions.
+- Payment lockdown visualization.
+- Independent verification recommendations.
+
+No real financial transaction is performed.
+
+### 04. QR Interceptor
+
+Inspect UPI payment QR codes using camera scanning or image uploads.
+
+The recipient identifier is extracted and evaluated using the existing MCP-powered UPI analysis tool.
+
+Elevated risk or incomplete verification produces a payment restriction warning.
+
+### 05. URL Forensics
+
+Detect suspicious URL characteristics, including:
+
+- Brand impersonation patterns.
+- Punycode domains.
+- Embedded credentials.
+- Defanged URLs.
+- Suspicious login and verification paths.
+- IP-based URLs.
+- URL shortening services.
+
+The system evaluates indicators rather than claiming live domain reputation verification.
+
+### 06. Caller Intelligence
+
+Analyze phone number formats, suspicious number patterns and optional conversation context.
+
+Contextual AI analysis helps identify social engineering patterns such as digital arrest and impersonation.
+
+### 07. Family Guard
+
+Designed to help users protect vulnerable family members.
+
+- Analyze forwarded suspicious messages.
+- Generate protective warning drafts.
+- Automatically notify a configured Telegram recipient when the risk threshold is reached.
+- Suppress duplicate notifications within a short time window.
+- Support manually reviewed WhatsApp and SMS sharing.
+
+The current implementation uses a configured demonstration recipient rather than a multi-user contact management system.
+
+### 08. Golden Hour Mode
+
+Immediate assistance after suspected financial fraud:
+
+1. Contact the bank through official channels.
+2. Call the National Cybercrime Helpline: 1930.
+3. Report the incident through cybercrime.gov.in.
 4. Preserve transaction evidence.
 5. Secure compromised accounts.
 
-<details>
-<summary><b>Reproduce our demo results</b></summary>
+Samarthan also generates structured bank complaint drafts for manual review.
 
-### 1. analyze_message
+### 09. Persistent Complaint Tracking
 
-```text
-Your bank account will be blocked. Urgent KYC verification required. Share your OTP immediately or face digital arrest.
-```
+SQLite-backed complaint management supports:
 
-Expected result: 77/100 — High Risk.
+- Complaint creation.
+- Acknowledgment number lookup.
+- Status updates.
+- Timestamped status history.
+- Duplicate update suppression.
 
-### 2. before_you_pay
+Complaint records are maintained locally. Status information is not automatically retrieved from government systems.
 
-```text
-Message: Send money urgently to claim your prize
-URL: http://xn--example-abc.com/login
-UPI ID: lotterywinner@unknown
-Phone: 1234567890
-```
+### 10. Mobile-First Experience
 
-Expected result: 34/100 — Medium Risk.
+The React Progressive Web App includes:
 
-### 3. golden_hour_help
+- Branded startup interface.
+- Animated threat radar.
+- Centralized risk dashboard.
+- Three-engine assessment visualization.
+- Mobile navigation.
+- Installable application manifest.
+- Critical threat warning dialogs.
+- Shared text and URL receiving support.
 
-```text
-Amount lost: 5000
-Payment method: UPI
-```
-
-Expected result: Emergency response checklist.
-
-Risk scores may change as the detection engine is improved.
-
-</details>
+Android share-menu registration is pending verification.
 
 ---
 
-## ⚡ Features
-
-### 🔍 Prevent
-
-| MCP Tool | Function |
-|---|---|
-| `analyze_message` | Detects common scam indicators and social engineering patterns |
-| `check_url` | Analyzes suspicious URL structures |
-| `check_upi` | Checks UPI ID formats and suspicious patterns |
-| `check_phone` | Checks phone number formats and patterns |
-| `before_you_pay` | Combines multiple payment safety checks |
-
-### 🚨 Respond
-
-| MCP Tool | Function |
-|---|---|
-| `golden_hour_help` | Provides immediate post-fraud guidance |
-| `generate_bank_complaint` | Generates structured bank complaint drafts |
-| `track_complaint` | Provides guidance based on user-entered complaint status |
-
-### 🔐 Protect
-
-| MCP Tool | Function |
-|---|---|
-| `family_guard_review` | Generates warning drafts for family members |
-| `scamshield_security_audit` | Reports prototype capabilities and limitations |
-
-### 💳 UPI payment demo (MCP App)
-
-| MCP Tool | Function |
-|---|---|
-| `open_upi_payment_demo` | Opens a simulated UPI payment screen inside the MCP host, where the recipient is checked with `check_upi` before a simulated review |
-
-The screen is an [MCP App](https://github.com/modelcontextprotocol/ext-apps): the server serves it as the `ui://scamshield/upi-payment-demo.html` resource, the host renders it in a sandboxed iframe, and its "Check with ScamShield" button calls the existing `check_upi` tool back through the host. No tool, schema or score was changed for it.
-
-- It is a simulation. No money moves, no bank or payment gateway is contacted, and it never asks for a PIN, OTP or password.
-- The score, band, evidence and disclaimer shown are the live `check_upi` response. `check_upi` returns no recommended actions, so the screen shows none.
-- A valid UPI ID format is never shown as proof of who owns the ID.
-- Outside a host, or in a host that cannot call server tools, the screen says that no check ran. A captured sample response can be shown, labelled as a sample about a different fictional ID.
-
----
-
-## 🛡️ Safety by Design
-
-A fraud prevention tool should never become another security risk.
-
-| Action | Behavior |
-|---|---|
-| Risk analysis | Returns assessments without performing external actions |
-| Complaint generation | Generates drafts only |
-| Family warnings | Generates drafts only |
-| Sensitive actions | Require manual user review |
-| Financial transactions | Not supported |
-| Credential requests | Not supported |
-
-- No automatic payments.
-- No requests for OTPs, PINs, CVVs or passwords.
-- No automatic complaint submission.
-- Users remain in control of further actions.
-
----
-
-## 🏗️ Architecture
+## System Architecture
 
 ```mermaid
 flowchart TD
-    A[User / MCP Client] <--> B[ScamShield MCP Server]
+    U[Mobile or Desktop User] --> PWA[Samarthan React PWA]
+    PWA --> API[Express REST API Bridge]
+    HOST[MCP Compatible Host] <--> MCP[ScamShield MCP Server]
+    API <--> MCP
 
-    B --> C[Prevention Tools]
-    B --> D[Response Tools]
-    B --> E[Protection Tools]
+    MCP --> SEC[Input Validation and Security Layer]
+    SEC --> RULE[Weighted Rule Engine]
+    SEC --> GEM[Gemini AI]
+    SEC --> JEV[Simple Jev Classifier]
 
-    C --> F[Fraud Detection Rules]
-    E --> F
-    E --> I
+    RULE --> FUSION[Hybrid Risk Assessment]
+    GEM --> FUSION
+    JEV --> FUSION
 
-    F --> G[Weighted Risk Engine]
-    G --> H[Risk Score and Explanation]
+    FUSION --> CONSENSUS[Consensus and Fallback Logic]
+    CONSENSUS --> RESULT[Structured Risk Response]
+    RESULT --> MCP
 
-    D --> I[Emergency Guidance and Drafts]
+    MCP <--> DB[(SQLite Complaint Database)]
+    MCP --> TG[Telegram Bot API]
+    MCP --> REC[Emergency Guidance and Complaint Drafts]
 
-    H --> J[Structured MCP Response]
-    I --> J
-    J --> A
+    PWA --> ALERT[Critical Threat Interceptor]
+    PWA --> PAY[Simulated Secure Pay]
+    PWA --> QR[QR Interceptor]
 ```
 
-### Risk Detection Engine
+### Why MCP?
 
-Our risk engine calculates scores using weighted fraud indicators, confidence values and source reliability factors.
+MCP is the reusable tool layer of Samarthan, not merely a chat integration.
 
-We have also developed a centralized signal registry and standalone fraud detector to make the system easier to extend and test.
+The fraud detection capabilities are exposed as structured tools that can be invoked by compatible AI hosts or accessed through our Express API bridge.
 
-Full integration of the centralized detector across all tools is currently in progress.
+This separates:
 
-| Score | Risk Level |
-|---|---|
-| 0–29 | 🟢 Low Risk |
-| 30–59 | 🟡 Medium Risk |
-| 60–79 | 🟠 High Risk |
-| 80–100 | 🔴 Critical Risk |
+- User interface.
+- Tool invocation.
+- Fraud detection logic.
+- AI provider integration.
+- Persistent complaint management.
 
-Risk scores are heuristic assessments, not verified probabilities of fraud.
+The same MCP tools power multiple application workflows.
+
+## Hybrid Risk Assessment
+
+```mermaid
+flowchart LR
+    A[Untrusted Input] --> B[Validation and Redaction]
+    B --> C[Prompt Injection Checks]
+    C --> D[Rule Score]
+    C --> E[Gemini Score]
+    C --> F[Jev Score]
+    E --> G{AI Agreement}
+    F --> G
+    G -->|Agreement| H[Weighted Risk Fusion]
+    G -->|Disagreement or Unavailable| I[Rule-Based Fallback]
+    D --> H
+    D --> I
+    H --> J[Final Assessment]
+    I --> J
+    J --> K[Warning and Recommendations]
+```
+
+### Risk Classification
+
+| Score | Classification | User Guidance |
+|---|---|---|
+| 0-29 | Low | Remain cautious |
+| 30-59 | Medium | Verify independently |
+| 60-79 | High | Avoid proceeding without verification |
+| 80-100 | Critical | Strong protective warning |
+
+The AI consensus mechanism evaluates the difference between Gemini and Simple Jev risk scores.
+
+When sufficient agreement is unavailable, the system can fall back to deterministic assessment and recommend manual verification.
+
+The critical interceptor triggers automatically for valid final scores of 90 or above, with additional evidence-based triggers in the 80-89 range. Prompt injection is handled through a separate security warning.
+
+Risk scores are heuristic assessments, not calibrated probabilities of fraud.
 
 ---
 
-## 🛠️ Tech Stack
+## MCP Tool Registry
 
-| Technology | Purpose |
+### Prevention
+
+| Tool | Responsibility |
 |---|---|
-| TypeScript | Backend development |
-| Node.js | Runtime environment |
-| MCP SDK | Tool registration and communication |
-| Zod | Input validation |
-| MCP Inspector | Testing and demonstration |
-| Git & GitHub | Version control |
+| `analyze_message` | Detect suspicious messages and social engineering |
+| `check_url` | Analyze suspicious URL indicators |
+| `check_upi` | Evaluate UPI identifier format and risk patterns |
+| `check_phone` | Analyze phone patterns and optional context |
+| `before_you_pay` | Combine payment-related risk assessments |
+
+### Response and Recovery
+
+| Tool | Responsibility |
+|---|---|
+| `golden_hour_help` | Generate immediate fraud response guidance |
+| `generate_bank_complaint` | Generate bank complaint drafts |
+| `track_complaint` | Create or update local complaint records |
+| `get_complaint` | Retrieve saved complaints and history |
+
+### Protection and Interactive Tools
+
+| Tool | Responsibility |
+|---|---|
+| `family_guard_review` | Evaluate family threats and trigger eligible notifications |
+| `scamshield_security_audit` | Report prototype capabilities and verification status |
+| `open_upi_payment_demo` | Launch the native MCP payment demonstration |
+
+## Native MCP App
+
+Samarthan also includes an interactive UPI payment demonstration built using MCP Apps.
+
+**Resource URI:**
+
+`ui://scamshield/upi-payment-demo.html`
+
+The payment demo is designed to render inside a compatible MCP host and invoke `check_upi` through the host connection.
+
+- No real money moves.
+- No payment gateway is contacted.
+- No OTP, PIN or password is requested.
+- UPI format validity is not treated as ownership verification.
+
+The launcher tool invocation has been verified. Native interactive rendering still requires end-to-end verification.
 
 ---
 
-## 📂 Project Structure
+## Safety by Design
+
+A fraud prevention platform should never become another security risk.
+
+| Security Mechanism | Purpose |
+|---|---|
+| Zod validation | Validate tool inputs |
+| Sensitive data redaction | Reduce exposure of recognized sensitive values |
+| Prompt injection detection | Identify malicious instructions in untrusted input |
+| AI consensus | Reduce dependence on a single model |
+| Conservative fallback | Handle disagreement and provider failures |
+| Payment restrictions | Prevent unsafe simulated payment confirmation |
+| Critical threat interception | Interrupt high-risk in-app activities |
+| Telegram deduplication | Reduce repeated alerts |
+| Environment variables | Keep credentials outside application source |
+
+### Explicit Safety Boundaries
+
+- No automatic financial transactions.
+- No automatic bank or government complaint submission.
+- No requests for banking credentials.
+- No claim of guaranteed fraud detection.
+- No control over external banking or messaging applications.
+
+Telegram alerts are an explicitly configured external notification capability.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript |
+| Styling | Tailwind CSS |
+| Animations | Motion |
+| Icons | Lucide React |
+| Build System | Vite |
+| Mobile Experience | Progressive Web App |
+| Backend | Node.js, Express |
+| Tool Protocol | Model Context Protocol SDK |
+| Validation | Zod |
+| Contextual AI | Google Gemini |
+| Classification | Simple Jev |
+| Database | SQLite |
+| Notifications | Telegram Bot API |
+| Audio Alerts | Web Audio API |
+| QR Scanning | HTML5 QR Code |
+| Version Control | Git and GitHub |
+| Automation | GitHub Actions |
+
+## Project Structure
 
 ```text
 ScamShield/
-├── README.md
-├── .gitignore
-├── docs/
-│   └── ScamShield_MVP_Demo.mp4
-└── mcp-server/
-    ├── package.json
-    ├── package-lock.json
-    ├── tsconfig.json
-    ├── app/                          # UPI payment demo view (MCP App)
-    │   ├── upi-payment-demo.html
-    │   ├── src/
-    │   │   ├── main.ts               # screens and host connection
-    │   │   ├── adapter.ts            # the one boundary to check_upi
-    │   │   ├── check-upi.ts          # reads the check_upi response
-    │   │   └── styles.css
-    │   └── test/upi-payment-demo.test.ts
-    └── src/
-        ├── index.ts
-        ├── apps/
-        │   └── upi-payment-demo.ts   # launcher tool + ui:// resource
-        └── engines/
-            ├── fraud/
-            │   ├── fraud-detector.ts
-            │   ├── fraud-detector.test.ts
-            │   └── risk-engine.ts
-            └── intelligence/
-                └── signal-registry.ts
+|
+|-- frontend/
+|   |-- public/
+|   |   |-- icon-192.png
+|   |   |-- icon-512.png
+|   |   `-- samarthan-logo.png
+|   |-- src/
+|   |   |-- components/
+|   |   |   |-- CriticalThreatModal.tsx
+|   |   |   |-- EmergencyCenter.tsx
+|   |   |   |-- FamilyGuard.tsx
+|   |   |   |-- PaymentModal.tsx
+|   |   |   |-- PaymentLockdown.tsx
+|   |   |   |-- QRScanner.tsx
+|   |   |   |-- SecurityAudit.tsx
+|   |   |   |-- ThreatChecker.tsx
+|   |   |   |-- ThreatRadar.tsx
+|   |   |   `-- UpiChecker.tsx
+|   |   |-- services/
+|   |   |   `-- api.ts
+|   |   `-- App.tsx
+|   `-- vite.config.ts
+|
+|-- api-server/
+|
+|-- mcp-server/
+|   |-- app/
+|   |-- src/
+|   |   |-- apps/
+|   |   |-- database/
+|   |   |-- engines/
+|   |   |   |-- ai/
+|   |   |   |-- fraud/
+|   |   |   `-- intelligence/
+|   |   |-- jev-engine.ts
+|   |   `-- index.ts
+|   `-- .env.example
+|
+|-- brownie-readme-agent/
+|-- .github/workflows/
+|-- README.generated.md
+`-- README.md
 ```
 
 ---
 
-## 🚀 Quick Start
+## Brownie Challenge
+
+### AI-Powered Repository Intelligence
+
+The repository also includes a GitHub Actions-powered README intelligence agent.
+
+The agent analyzes repository commit metadata and generates:
+
+- AI-assisted commit classification.
+- Contributor statistics.
+- Module-level development summaries.
+- Generated project documentation.
+
+The generated report is maintained separately from the primary README.
+
+[View Generated Report](./README.generated.md)
+
+[Explore Repository Intelligence Agent](./brownie-readme-agent)
+
+---
+
+## Quick Start
 
 ### Prerequisites
 
-- Node.js
-- npm
-- Git
+- Node.js 26 recommended for the tested development environment.
+- npm.
+- Git.
+- Configured AI provider credentials where required.
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/shashisaksham08-pixel/ScamShield.git
-cd ScamShield/mcp-server
+cd ScamShield
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```bash
+cd mcp-server
 npm install
+cd ../api-server
+npm install
+cd ../frontend
+npm install
+cd ..
 ```
 
-### 3. Check TypeScript compilation
+### 3. Configure Environment
+
+Use `mcp-server/.env.example` as the starting point for local environment configuration.
+
+Configure the required AI provider settings and optional Telegram notification credentials.
+
+Never commit actual credentials or local complaint databases.
+
+Use synthetic inputs when accessing public AI demonstration endpoints.
+
+### 4. Start the API Server
+
+Open a separate terminal:
 
 ```bash
+cd api-server
+npm run dev
+```
+
+### 5. Start the Frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm run build
+npm run preview -- --host 127.0.0.1 --port 5173
+```
+
+Open:
+
+http://localhost:5173
+
+The current frontend uses a local API bridge on port 3001.
+
+### 6. Test the MCP Server Independently
+
+```bash
+cd mcp-server
 npx tsc --noEmit
 ```
 
-### 4. Launch MCP Inspector
-
-**Windows PowerShell:**
+Windows PowerShell:
 
 ```powershell
 npx.cmd -y @modelcontextprotocol/inspector node_modules/.bin/tsx.cmd src/index.ts
 ```
 
-**macOS / Linux (not yet tested):**
+Connect through MCP Inspector and explore the available tools.
+
+### 7. Build and Test the Native MCP App
 
 ```bash
-npx -y @modelcontextprotocol/inspector node_modules/.bin/tsx src/index.ts
-```
-
-Open the local URL displayed in the terminal, connect to the server and explore the available tools.
-
-### 5. Try the UPI payment demo
-
-Build the screen once (and again after changing anything in `mcp-server/app/`):
-
-```bash
+cd mcp-server
 npm run build:app
-```
-
-Then launch MCP Inspector as in step 4, connect, open the **Apps** tab, choose **Open UPI Payment Demo** and press **Open App**. Try the fictional IDs under the form.
-
-Check the integration end to end (starts the server over stdio and calls the real tools):
-
-```bash
 npm run check:app
 npm run test:app
 ```
 
-### 6. Run standalone detector tests
-
-```bash
-npx tsx src/engines/fraud/fraud-detector.test.ts
-```
-
-Windows users facing PowerShell execution policy errors can use `npm.cmd` and `npx.cmd` instead.
+Windows users can substitute `npm.cmd` and `npx.cmd` when PowerShell execution policies prevent normal commands.
 
 ---
 
-## 📊 MVP Status
+## Testing and Verification
 
-| Component | Status |
+| Verification | Status |
 |---|---|
-| Working MCP server | ✅ Completed |
-| 10 registered MCP tools | ✅ Completed |
-| Weighted risk engine | ✅ Completed |
-| Centralized signal registry | ✅ Completed |
-| TypeScript compilation | ✅ Passing |
-| Manual testing of all 10 tools | ✅ Completed |
-| Standalone detector test scenarios | ✅ Executed |
-| Centralized detector integration | ⏳ In progress |
-| Frontend interface | ⏳ Planned |
-| Real-world accuracy evaluation | ⏳ Planned |
+| Registered MCP tools | 12 |
+| Tool invocations verified | 12/12 |
+| Preliminary security regression checks | 5/5 passed |
+| TypeScript compilation | Passed |
+| Production frontend build | Passed |
+| Gemini and Jev integration | Verified with sample inputs |
+| Telegram delivery | Verified |
+| SQLite complaint creation and retrieval | Verified |
+| Critical popup triggering | Verified |
+| Local mobile PWA access | Verified |
+| Native MCP interactive rendering | Pending |
+| Android share-menu registration | Pending |
+| Audible warning on mobile | Pending |
+| Complete mobile regression | Pending |
+| Database restart persistence regression | Pending |
+| Telegram deduplication regression | Pending |
+| AI provider outage regression | Pending |
+| Independent security evaluation | Pending |
+
+These results describe development prototype testing and are not a guarantee of real-world detection accuracy.
+
+### Example Test Scenarios
+
+| Scenario | Expected Behavior |
+|---|---|
+| Digital arrest message | Elevated risk and protective guidance |
+| Suspicious UPI identifier | Risk indicators and independent verification advice |
+| Brand impersonation URL | Suspicious domain indicators |
+| Legitimate message | No unnecessary critical warning |
+| Prompt injection attempt | Security warning and restricted AI processing |
+| Critical payment request | Simulated payment restriction |
+| Reported financial loss | Golden Hour emergency checklist |
+
+Exact scores can vary between assessments and AI provider responses.
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
-- [ ] Complete centralized fraud detector integration
-- [ ] Improve risk scoring consistency
-- [ ] Interactive web and chat interface
-- [ ] QR code analysis
-- [ ] Verified fraud intelligence integration
-- [ ] AI-assisted contextual analysis
-- [ ] Authentication and secure data storage
-- [ ] Automated testing and evaluation
+- [x] MCP-powered fraud detection.
+- [x] Hybrid AI intelligence.
+- [x] Cross-model consensus.
+- [x] Mobile-first interface.
+- [x] QR and UPI analysis.
+- [x] Critical threat interception.
+- [x] Telegram Family Guard integration.
+- [x] SQLite complaint management.
+- [ ] Complete mobile regression testing.
+- [ ] HTTPS cloud deployment.
+- [ ] Verified Android share-target registration.
+- [ ] Authentication and per-user authorization.
+- [ ] Encrypted and access-controlled storage.
+- [ ] Verified fraud intelligence sources.
+- [ ] Independent accuracy and security evaluation.
 
----
+## Current Limitations
 
-## ⚠️ Current Limitations
+Samarthan is a hackathon prototype, not a certified financial security product.
 
-ScamShield is currently a hackathon prototype.
-
-- Fraud detection is rule-based.
-- No live banking or UPI verification.
+- No live bank account or UPI ownership verification.
 - No live phone reputation database.
-- No automatic government complaint tracking.
-- Risk scoring requires further calibration.
+- No direct government complaint status integration.
+- No real financial transactions.
+- No interception of external applications.
+- Telegram notifications use a configured demonstration recipient.
+- Public AI demonstration endpoints require synthetic data.
+- GET-based share receiving can temporarily expose shared content in URLs.
+- Production authentication and secure multi-user storage remain pending.
+- Risk scores require further calibration and evaluation.
 - A low risk score does not guarantee safety.
 
----
+## Emergency Resources
 
-## 🇮🇳 Emergency Resources
+For suspected financial cyber fraud in India:
 
-In case of financial cyber fraud:
+**National Cybercrime Helpline: 1930**
 
-- **National Cybercrime Helpline:** 1930
-- **Report online:** [cybercrime.gov.in](https://cybercrime.gov.in)
-- Contact your bank through official channels immediately.
+**Official Reporting Portal:** [cybercrime.gov.in](https://cybercrime.gov.in)
 
----
+Contact your bank immediately using its official contact details.
 
 ## Disclaimer
 
-ScamShield provides preliminary fraud risk assessments and safety guidance. It does not guarantee detection accuracy or recovery of lost funds.
+Samarthan provides preliminary fraud risk assessments and protective guidance. It does not guarantee fraud detection, financial safety or recovery of lost funds.
 
 ---
 
 <div align="center">
 
-# ScamShield
+<img src="./frontend/public/icon-192.png" width="65" alt="Samarthan"/>
 
-**Prevent. Respond. Protect.**
+## SAMARTHAN
 
-Built for wHACKiest 2026.
+**Prevent. Protect. Respond.**
+
+Because digital security should be accessible to everyone.
+
+**Built for wHACKiest 2026**
+
+Track 1 - Make MCP Matter
 
 </div>
