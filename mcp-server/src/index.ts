@@ -1025,7 +1025,7 @@ Please independently verify this message before clicking links, sharing informat
 `;
 
     // STEP 7: Determine notification eligibility
-    const alertEligible = assessment.riskScore >= 60;
+    const alertEligible = assessment.riskScore >= 65;
 
     let telegramNotification: {
       status: string;
