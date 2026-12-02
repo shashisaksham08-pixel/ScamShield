@@ -51,11 +51,11 @@ export function observabilityMiddleware(req, res, next) {
       timestamp: now,
       timeLabel: new Date(now).toLocaleTimeString('en-IN', { hour12: false }),
       method: req.method,
-      path: req.originalUrl || req.path,
+      path: req.route?.path || "[unmatched route]",
       status: res.statusCode,
       latencyMs: Number(durationMs.toFixed(1)),
       isError: res.statusCode >= 400,
-      device: deviceKey.length > 36 ? deviceKey.slice(0, 36) + '…' : deviceKey,
+      device: "Anonymous client",
     });
 
     if (requestHistory.length > MAX_HISTORY) {
@@ -109,4 +109,20 @@ export function getMetricsHandler(req, res) {
   const recentLogs = requestHistory.slice(-20).reverse();
 
   res.json({
-    uptimeSec: Math.floor((now
+    uptimeSec: Math.floor((now - serverStartTime) / 1000),
+    totalRequests,
+    requestsPerMinute: rpm,
+    failedRequests,
+    errorRate,
+    avgLatencyMs,
+    p95LatencyMs,
+    activeDevices: activeDevices.size,
+    trafficHistory: buckets,
+    recentLogs,
+    memoryUsageMB: Number(
+      (process.memoryUsage().rss / 1024 / 1024).toFixed(1)
+    ),
+    historyLimit: MAX_HISTORY,
+    timestamp: new Date(now).toISOString(),
+  });
+}

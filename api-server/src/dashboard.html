@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samarthan Pulse</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080f19;color:#e2e8f0;font-family:system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:28px;margin:0}
+h2{font-size:17px}
+small,p{color:#94a3b8}
+.green{color:#34d399}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+.card,.panel{background:#111c2a;border:1px solid #263548;border-radius:16px;padding:20px}
+.value{font-size:30px;font-weight:700;margin-top:12px}
+.label{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px}
+.panel{margin-bottom:18px;overflow:auto}
+.chart{height:180px;display:flex;align-items:flex-end;gap:8px;padding-top:20px}
+.column{flex:1;min-width:0;text-align:center}
+.bar{background:linear-gradient(#34d399,#065f46);border-radius:5px 5px 0 0;min-height:2px}
+.tick{font-size:9px;color:#94a3b8;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:12px;text-align:left;border-bottom:1px solid #263548;white-space:nowrap}
+th{color:#94a3b8}
+a{color:#34d399;text-decoration:none}
+#connection{font-size:12px;color:#34d399}
+footer{font-size:12px;color:#64748b}
+@media(max-width:700px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .value{font-size:24px}
+ main{padding:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div>
+<small class="green">SAMARTHAN / ENGINEERING INTELLIGENCE</small>
+<h1>Samarthan Pulse</h1>
+<p>Real-time application observability</p>
+</div>
+<div>
+<span id="connection">Connecting...</span>
+<p><a href="/">Return to Samarthan</a></p>
+</div>
+</header>
+
+<div class="grid">
+<div class="card"><div class="label">Recent requests</div><div class="value" id="requests">--</div></div>
+<div class="card"><div class="label">Requests / min</div><div class="value" id="rpm">--</div></div>
+<div class="card"><div class="label">Avg latency</div><div class="value" id="avg">--</div></div>
+<div class="card"><div class="label">P95 latency</div><div class="value" id="p95">--</div></div>
+<div class="card"><div class="label">Error rate</div><div class="value" id="errors">--</div></div>
+<div class="card"><div class="label">Active clients (est.)</div><div class="value" id="devices">--</div></div>
+<div class="card"><div class="label">Server uptime</div><div class="value" id="uptime">--</div></div>
+<div class="card"><div class="label">Memory usage</div><div class="value" id="memory">--</div></div>
+</div>
+
+<section class="panel">
+<h2>Live request traffic</h2>
+<small>Rolling two-minute window</small>
+<div class="chart" id="chart"></div>
+</section>
+
+<section class="panel">
+<h2>Recent request activity</h2>
+<table>
+<thead><tr>
+<th>Time</th><th>Method</th><th>Route</th><th>Status</th><th>Latency</th>
+</tr></thead>
+<tbody id="logs"></tbody>
+</table>
+</section>
+
+<footer>
+Brownie Challenge 3 | wHACKiest 2026<br>
+Live server measurements. Latest 500 requests.
+Metrics reset on restart. Client counts are estimates.
+</footer>
+</main>
+
+<script>
+const set = (id,value) =>
+ document.getElementById(id).textContent = value;
+
+async function refresh(){
+ try{
+  const response = await fetch('/metrics',{cache:'no-store'});
+  if(!response.ok) throw new Error('Metrics unavailable');
+  const m = await response.json();
+
+  set('requests',m.totalRequests);
+  set('rpm',m.requestsPerMinute);
+  set('avg',m.avgLatencyMs+' ms');
+  set('p95',m.p95LatencyMs+' ms');
+  set('errors',m.errorRate+'%');
+  set('devices',m.activeDevices);
+  set('uptime',Math.floor(m.uptimeSec/60)+' min');
+  set('memory',m.memoryUsageMB+' MB');
+
+  const chart=document.getElementById('chart');
+  chart.replaceChildren();
+  const max=Math.max(1,...m.trafficHistory.map(b=>b.count));
+
+  for(const b of m.trafficHistory){
+   const column=document.createElement('div');
+   column.className='column';
+
+   const count=document.createElement('small');
+   count.textContent=b.count;
+
+   const bar=document.createElement('div');
+   bar.className='bar';
+   bar.style.height=(b.count/max*120)+'px';
+
+   const label=document.createElement('div');
+   label.className='tick';
+   label.textContent=b.label;
+
+   column.append(count,bar,label);
+   chart.append(column);
+  }
+
+  const logs=document.getElementById('logs');
+  logs.replaceChildren();
+
+  for(const r of m.recentLogs){
+   const row=document.createElement('tr');
+   for(const value of [
+    r.timeLabel,r.method,r.path,r.status,r.latencyMs+' ms'
+   ]){
+    const cell=document.createElement('td');
+    cell.textContent=value;
+    row.append(cell);
+   }
+   logs.append(row);
+  }
+
+  set('connection','LIVE | '+new Date().toLocaleTimeString());
+  document.getElementById('connection').style.color='#34d399';
+ }catch{
+  set('connection','DISCONNECTED | Data may be stale');
+  document.getElementById('connection').style.color='#f87171';
+ }finally{
+  setTimeout(refresh,5000);
+ }
+}
+refresh();
+</script>
+</body>
+</html>

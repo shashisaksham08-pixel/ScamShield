@@ -1,3 +1,7 @@
+import {
+  observabilityMiddleware,
+  getMetricsHandler,
+} from "./observability.js";
 import { rateLimit } from "express-rate-limit";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,6 +65,15 @@ app.use((req, res, next) => {
   );
 
   res.status(401).send("Authentication required");
+});
+
+app.use(observabilityMiddleware);
+app.get("/metrics", getMetricsHandler);
+
+app.get("/dashboard", (_req, res) => {
+  res.sendFile(
+    fileURLToPath(new URL("./dashboard.html", import.meta.url))
+  );
 });
 
 if (cloudMode) {
