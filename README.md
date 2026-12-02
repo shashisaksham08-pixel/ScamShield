@@ -667,3 +667,7 @@ Because digital security should be accessible to everyone.
 Track 1 - Make MCP Matter
 
 </div>
+
+## Engineering Documentation
+
+[Explore the complete technical documentation](docs/README.md)
